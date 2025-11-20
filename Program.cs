@@ -5,6 +5,22 @@ using PropertyAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
+// Configurar CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowViteDevServer", policy =>
+    {
+        policy.WithOrigins(
+                "http://localhost:5173",    // Vite dev server por defecto
+                "https://localhost:5173",   // Vite con HTTPS
+                "http://127.0.0.1:5173",    // Alternativa localhost
+                "https://127.0.0.1:5173")   // Alternativa con HTTPS
+              .AllowAnyHeader()
+              .AllowAnyMethod(); 
+    });
+});
+
 // Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -54,6 +70,7 @@ var app = builder.Build();
     app.UseSwaggerUI();
 }*/
 
+app.UseCors("AllowViteDevServer");
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
