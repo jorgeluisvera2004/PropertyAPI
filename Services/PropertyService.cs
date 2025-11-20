@@ -8,27 +8,46 @@ namespace PropertyAPI.Services
     {
         private readonly IPropertyRepository _propertyRepository;
         private readonly IOwnerRepository _ownerRepository;
+        private readonly IPropertyImageRepository _propertyImageRepository;
 
-        public PropertyService(IPropertyRepository propertyRepository, IOwnerRepository ownerRepository)
+        public PropertyService(
+            IPropertyRepository propertyRepository, 
+            IOwnerRepository ownerRepository,
+            IPropertyImageRepository propertyImageRepository)
         {
             _propertyRepository = propertyRepository;
             _ownerRepository = ownerRepository;
+            _propertyImageRepository = propertyImageRepository;
         }
 
         public async Task<PagedResponse<PropertyDetailResponse>> GetPropertiesAsync(PropertyFilterRequest filter)
         {
             var pagedProperties = await _propertyRepository.GetPropertiesAsync(filter);
             
-            // Obtener IDs de owners únicos
+            // Obtener IDs únicos para optimizar consultas
+            var propertyIds = pagedProperties.Data.Select(p => p.Id).ToList();
             var ownerIds = pagedProperties.Data.Select(p => p.IdOwner).Distinct().ToList();
-            var owners = await _ownerRepository.GetOwnersByIdsAsync(ownerIds);
+
+            // Obtener datos relacionados en paralelo
+            var ownersTask = _ownerRepository.GetOwnersByIdsAsync(ownerIds);
+            var imagesTask = _propertyImageRepository.GetImagesByPropertyIdsAsync(propertyIds);
+
+            await Task.WhenAll(ownersTask, imagesTask);
+
+            var owners = ownersTask.Result;
+            var allImages = imagesTask.Result;
+
             var ownersDict = owners.ToDictionary(o => o.Id, o => o);
+            var imagesByProperty = allImages.GroupBy(img => img.IdProperty)
+                                           .ToDictionary(g => g.Key, g => g.ToList());
 
             // Mapear a DTO de respuesta
             var propertyDetails = pagedProperties.Data.Select(property =>
             {
                 ownersDict.TryGetValue(property.IdOwner, out var owner);
-                return MapToPropertyDetailResponse(property, owner);
+                imagesByProperty.TryGetValue(property.Id, out var propertyImages);
+                
+                return MapToPropertyDetailResponse(property, owner, propertyImages);
             }).ToList();
 
             return new PagedResponse<PropertyDetailResponse>
@@ -46,11 +65,22 @@ namespace PropertyAPI.Services
             var property = await _propertyRepository.GetPropertyByIdAsync(id);
             if (property == null) return null;
 
-            var owner = await _ownerRepository.GetOwnerByIdAsync(property.IdOwner);
-            return MapToPropertyDetailResponse(property, owner);
+            // Obtener datos relacionados en paralelo
+            var ownerTask = _ownerRepository.GetOwnerByIdAsync(property.IdOwner);
+            var imagesTask = _propertyImageRepository.GetImagesByPropertyIdAsync(id);
+
+            await Task.WhenAll(ownerTask, imagesTask);
+
+            var owner = ownerTask.Result;
+            var images = imagesTask.Result;
+
+            return MapToPropertyDetailResponse(property, owner, images);
         }
 
-        private static PropertyDetailResponse MapToPropertyDetailResponse(Property property, Owner? owner)
+        private static PropertyDetailResponse MapToPropertyDetailResponse(
+            Property property, 
+            Owner? owner, 
+            List<PropertyImage>? images = null)
         {
             return new PropertyDetailResponse
             {
@@ -67,7 +97,14 @@ namespace PropertyAPI.Services
                     Address = owner.Address,
                     Photo = owner.Photo,
                     Birthday = owner.Birthday
-                } : new OwnerResponse()
+                } : new OwnerResponse(),
+                Images = images?.Select(img => new PropertyImageResponse
+                {
+                    Id = img.Id,
+                    File = img.File,
+                    Enabled = img.Enabled,
+                    Order = img.Order
+                }).ToList() ?? new List<PropertyImageResponse>()
             };
         }
     }

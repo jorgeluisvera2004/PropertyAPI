@@ -9,6 +9,7 @@ namespace PropertyAPI.DTOs
         public string CodeInternal { get; set; } = string.Empty;
         public int Year { get; set; }
         public OwnerResponse Owner { get; set; } = new();
+        public List<PropertyImageResponse> Images { get; set; } = new();
     }
 
     public class OwnerResponse
@@ -18,5 +19,13 @@ namespace PropertyAPI.DTOs
         public string Address { get; set; } = string.Empty;
         public string Photo { get; set; } = string.Empty;
         public DateTime Birthday { get; set; }
+    }
+
+    public class PropertyImageResponse
+    {
+        public string Id { get; set; } = string.Empty;
+        public string File { get; set; } = string.Empty;
+        public bool Enabled { get; set; }
+        public int Order { get; set; }
     }
 }
