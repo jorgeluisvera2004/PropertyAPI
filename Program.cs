@@ -58,6 +58,7 @@ builder.Services.AddScoped<IMongoDatabase>(serviceProvider =>
 builder.Services.AddScoped<IPropertyRepository, PropertyRepository>();
 builder.Services.AddScoped<IOwnerRepository, OwnerRepository>();
 builder.Services.AddScoped<IPropertyImageRepository, PropertyImageRepository>(); 
+builder.Services.AddScoped<IPropertyTraceRepository, PropertyTraceRepository>();
 
 // Services
 builder.Services.AddScoped<IPropertyService, PropertyService>();

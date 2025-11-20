@@ -10,6 +10,7 @@ namespace PropertyAPI.DTOs
         public int Year { get; set; }
         public OwnerResponse Owner { get; set; } = new();
         public List<PropertyImageResponse> Images { get; set; } = new();
+        public List<PropertyTraceResponse> Traces { get; set; } = new(); // 🆕 Nueva propiedad
     }
 
     public class OwnerResponse
@@ -27,5 +28,16 @@ namespace PropertyAPI.DTOs
         public string File { get; set; } = string.Empty;
         public bool Enabled { get; set; }
         public int Order { get; set; }
+    }
+
+    // 🆕 Nuevo DTO para PropertyTrace
+    public class PropertyTraceResponse
+    {
+        public string Id { get; set; } = string.Empty;
+        public DateTime DateSale { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public decimal Value { get; set; }
+        public decimal Tax { get; set; }
+        public decimal TotalValue => Value + Tax;
     }
 }
