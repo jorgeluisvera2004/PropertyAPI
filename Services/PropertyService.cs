@@ -23,7 +23,7 @@ namespace PropertyAPI.Services
             _propertyTraceRepository = propertyTraceRepository;
         }
 
-        public async Task<PagedResponse<PropertyDetailResponse>> GetPropertiesAsync(PropertyFilterRequest filter)
+        public async Task<PagedResponse<PropertyListResponse>> GetPropertiesAsync(PropertyFilterRequest filter)
         {
             var pagedProperties = await _propertyRepository.GetPropertiesAsync(filter);
             
@@ -43,20 +43,17 @@ namespace PropertyAPI.Services
             var ownersDict = owners.ToDictionary(o => o.Id, o => o);
             var imagesByProperty = allImages.GroupBy(img => img.IdProperty)
                                            .ToDictionary(g => g.Key, g => g.ToList());
-
-            // Mapear a DTO de respuesta
-            var propertyDetails = pagedProperties.Data.Select(property =>
+            var propertyList = pagedProperties.Data.Select(property =>
             {
                 ownersDict.TryGetValue(property.IdOwner, out var owner);
                 imagesByProperty.TryGetValue(property.Id, out var propertyImages);
                 
-                return MapToPropertyDetailResponse(property, owner, propertyImages);
+                return MapToPropertyListResponse(property, owner, propertyImages);
             }).ToList();
-            //propertyDetails.Remove('traces');
 
-            return new PagedResponse<PropertyDetailResponse>
+            return new PagedResponse<PropertyListResponse>
             {
-                Data = propertyDetails,
+                Data = propertyList,
                 PageNumber = pagedProperties.PageNumber,
                 PageSize = pagedProperties.PageSize,
                 TotalPages = pagedProperties.TotalPages,
@@ -83,11 +80,43 @@ namespace PropertyAPI.Services
             return MapToPropertyDetailResponse(property, owner, images, traces);
         }
 
+        private static PropertyListResponse MapToPropertyListResponse(
+            Property property, 
+            Owner? owner, 
+            List<PropertyImage>? images = null)
+        {
+            return new PropertyListResponse
+            {
+                Id = property.Id,
+                Name = property.Name,
+                Address = property.Address,
+                Price = property.Price,
+                CodeInternal = property.CodeInternal,
+                Year = property.Year,
+                Owner = owner != null ? new OwnerResponse
+                {
+                    Id = owner.Id,
+                    Name = owner.Name,
+                    Address = owner.Address,
+                    Photo = owner.Photo,
+                    Birthday = owner.Birthday
+                } : new OwnerResponse(),
+                Images = images?.Select(img => new PropertyImageResponse
+                {
+                    Id = img.Id,
+                    File = img.File,
+                    Enabled = img.Enabled,
+                    Order = img.Order
+                }).ToList() ?? new List<PropertyImageResponse>()
+            };
+        }
+
+        // Método existente para detalles (con traces)
         private static PropertyDetailResponse MapToPropertyDetailResponse(
             Property property, 
             Owner? owner, 
             List<PropertyImage>? images = null,
-            List<PropertyTrace>? traces = null) // 🆕 Nuevo parámetro
+            List<PropertyTrace>? traces = null)
         {
             return new PropertyDetailResponse
             {
@@ -112,7 +141,7 @@ namespace PropertyAPI.Services
                     Enabled = img.Enabled,
                     Order = img.Order
                 }).ToList() ?? new List<PropertyImageResponse>(),
-                // 🆕 Mapear traces
+                // ✅ Solo en detalles: incluir traces
                 Traces = traces?.Select(trace => new PropertyTraceResponse
                 {
                     Id = trace.Id,
