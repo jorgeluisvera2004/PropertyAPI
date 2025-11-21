@@ -17,6 +17,17 @@ API Web para gestión de propiedades inmobiliarias con MongoDB.
 - [MongoDB Community Server](https://www.mongodb.com/try/download/community)
 - [MongoDB Shell (mongosh)](https://www.mongodb.com/try/download/shell)
 
+
+## 🔐 Configuración necesaria
+ - Configurar en appsettings.json el string de conección en **ConnectionString**
+ - Tener creada en MongoDB la base de datos: **PropertyDB**
+ ```json
+ "MongoDB": {
+    "ConnectionString": "mongodb://127.0.0.1:27017",
+    "DatabaseName": "PropertyDB",
+  },
+ ```
+
 ## 🛠️ Instalación Rápida
 
 ### Opción 1: Ejecución Automática (Windows)
@@ -36,3 +47,12 @@ chmod +x setup-and-seed.sh
 
 # Windows
 setup-and-seed.bat
+```
+
+
+
+
+## 🚀 Ejecución 
+```bash
+dotnet run
+```
